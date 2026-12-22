@@ -23,3 +23,13 @@
 
 ## 실행
 의존성 없는 단일 `index.html`이며, Vercel 정적 호스팅으로 배포됩니다.
+
+## 검증
+`.claude/skills/verify-past-life/`에 실제 앱을 사람처럼 조작해 증명하는 검증 스킬이 있습니다. 설치 없이 Node 22+와 Chrome만 있으면 됩니다.
+
+```bash
+node .claude/skills/verify-past-life/scripts/verify.mjs doctor --live
+node .claude/skills/verify-past-life/scripts/verify.mjs run all
+```
+
+증거(스크린샷·PNG·클립보드 내용·요약)는 `.verify-evidence/`에 남고 git과 배포에는 포함되지 않습니다.
