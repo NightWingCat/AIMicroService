@@ -82,3 +82,12 @@ It kills a recorded PID only if that process's command line still contains the r
 ## Helpers
 
 - `scripts/verify.mjs` — executable; usage above, or run it with no arguments for the usage line.
+- `scripts/record-demo.mjs` — records the main journey in a separate, visible Chrome window (own profile) and edits it into a silent 9:16 how-to video with a numbered subtitle strip, a title screen and an end screen. Needs ffmpeg. Clipboard writes and the image download stay inside the run, so the user's clipboard and Downloads are untouched.
+
+  ```bash
+  node .claude/skills/verify-past-life/scripts/record-demo.mjs                     # live site, ~50 s video
+  node .claude/skills/verify-past-life/scripts/record-demo.mjs --target local
+  node .claude/skills/verify-past-life/scripts/record-demo.mjs --edit .verify-evidence/demo-<run-id>   # redo only the edit
+  ```
+
+  Output: `.verify-evidence/demo-<run-id>/전생체험관_사용법.mp4`, next to the raw frames, caption PNGs, segments and `shots.json` (shot marks and frame times). The storyboard is the `SHOTS` array at the top of the script: caption, subline and playback speed per shot. Chrome's screencast sends up to ~100 frames/s only when something changes; durations come from real frame times, so never clamp them to the output frame rate (that stretched an early render to 3x).

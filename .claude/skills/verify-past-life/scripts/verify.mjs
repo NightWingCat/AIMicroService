@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(HERE, '../../../..');                 // repo root (holds index.html)
@@ -102,11 +102,14 @@ class CDP {
   close() { try { this.ws.close(); } catch { } }
 }
 
-async function launchChrome(runId) {
+// opts.headed: a visible, separate Chrome app window (own profile) instead of headless
+async function launchChrome(runId, opts = {}) {
   const chrome = findChrome(); if (!chrome) throw new Error('Chrome not found — set CHROME_PATH');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-past-life-'));
-  const proc = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
-    '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--window-size=430,932', 'about:blank'], { stdio: 'ignore' });
+  const mode = opts.headed ? ['--app=about:blank', `--window-size=${opts.windowSize || '480,1000'}`, '--window-position=40,40']
+                           : ['--headless=new', '--disable-gpu', '--window-size=430,932', 'about:blank'];
+  const proc = spawn(chrome, ['--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
+    '--hide-scrollbars', '--mute-audio', ...mode], { stdio: 'ignore' });
   fs.mkdirSync(PID_DIR, { recursive: true });
   const pidFile = path.join(PID_DIR, `${runId}.json`);
   fs.writeFileSync(pidFile, JSON.stringify({ chromePid: proc.pid, profile, started: new Date().toISOString() }));
@@ -331,7 +334,11 @@ function cleanup() {
   console.log(`evidence untouched: ${EVIDENCE_ROOT}`);
 }
 
-if (cmd === 'doctor') doctor();
+export { CDP, launchChrome, teardownChrome, startServer, findChrome, sleep, APP_DIR, EVIDENCE_ROOT, LIVE_URL };
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
+if (!isMain) { /* imported as a library */ }
+else if (cmd === 'doctor') doctor();
 else if (cmd === 'run') run();
 else if (cmd === 'cleanup') cleanup();
 else { console.log(`usage:\n  node verify.mjs doctor [--live]\n  node verify.mjs run <${FEATURES.join('|')}|all> [--target local|live] [--names "팀:이름,팀:이름"]\n  node verify.mjs cleanup`); process.exit(cmd ? 2 : 0); }
